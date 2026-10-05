@@ -84,6 +84,16 @@ void operator delete[](void * ptr)
     if (ptr) free(ptr);
 }
 
+void operator delete(void *p, size_t)
+{
+    if (p) free(p);
+}
+
+void operator delete[](void * ptr, size_t)
+{
+    if (ptr) free(ptr);
+}
+
 #ifdef __cpp_aligned_new
 /*
   C++17 new of a type aligned beyond __STDCPP_DEFAULT_NEW_ALIGNMENT__.
