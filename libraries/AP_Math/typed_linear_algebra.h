@@ -137,7 +137,7 @@ inline constexpr sparse_matrix<Type, Pattern> one<sparse_matrix<Type, Pattern>>{
     sparse_matrix<Type, Pattern> value;
     for (std::size_t i{0}; i < Pattern.rows && i < Pattern.columns; ++i) {
         if (Pattern.stores(i, i)) {
-            value.values[Pattern.index_of(i, i)] = Type{1};
+            value.data()[Pattern.index_of(i, i)] = Type{1};
         }
     }
     return value;
