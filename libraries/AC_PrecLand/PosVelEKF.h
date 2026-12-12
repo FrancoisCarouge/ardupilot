@@ -83,8 +83,9 @@ public:
     float getPosNIS(Length pos, PositionVariance posVar) const;
 
 private:
-    // The covariance is symmetric: its upper element is kept, as the original
-    // filter stored the upper triangle only.
+    // The covariance is symmetric: after a fusion, which rounds its two
+    // off-diagonal elements apart, the upper one is kept, as the original
+    // filter stored the upper triangle only. A prediction keeps it symmetric.
     void keep_upper_triangle();
 
     Filter _filter{
