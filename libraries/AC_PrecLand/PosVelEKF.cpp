@@ -40,9 +40,8 @@ void PosVelEKF::init(Length pos, PositionVariance posVar, Speed vel, VelocityVar
 // This is called at 400 hz
 void PosVelEKF::predict(Time dt, Speed dVel, Speed dVelNoise)
 {
-    // X = F X + B dVel, P = F P Fᵀ + Q
+    // X = F X + B dVel, P = F P Fᵀ + Q: symmetric as computed, no mirror needed
     _filter.predict(dt, dVelNoise, Input{dVel});
-    keep_upper_triangle();
 }
 
 // fuse the new sensor measurement into the EKF calculations
