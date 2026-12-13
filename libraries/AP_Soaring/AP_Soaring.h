@@ -91,6 +91,9 @@ protected:
 public:
     SoaringController(class AP_TECS &tecs, const AP_FixedWing &parms);
 
+    // A copy would refer to the filter in the storage of the original.
+    CLASS_NO_COPY(SoaringController);
+
     enum class LoiterStatus {
         DISABLED,
         ALT_TOO_HIGH,
