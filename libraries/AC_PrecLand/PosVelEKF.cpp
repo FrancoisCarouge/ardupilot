@@ -2,7 +2,7 @@
 
 using typed_linear_algebra::Element;
 
-PosVelEKF::Transition PosVelEKF::motion::operator()(const Input &, const Time &dt, const Speed &) const
+posvel_ekf::Transition posvel_ekf::motion::operator()(const Input &, const Time &dt, const Speed &) const
 {
     Transition f{};
     f.at<0, 0>(1.0f * Element<Transition, 0, 0>::reference);
@@ -11,14 +11,14 @@ PosVelEKF::Transition PosVelEKF::motion::operator()(const Input &, const Time &d
     return f;
 }
 
-PosVelEKF::InputControl PosVelEKF::velocity_change::operator()(const Time &, const Speed &) const
+posvel_ekf::InputControl posvel_ekf::velocity_change::operator()(const Time &, const Speed &) const
 {
     InputControl b{};
     b.at<1>(1.0f * Element<InputControl, 1, 0>::reference);
     return b;
 }
 
-PosVelEKF::Covariance PosVelEKF::process_noise::operator()(const State &, const Time &, const Speed &dvel_noise) const
+posvel_ekf::Covariance posvel_ekf::process_noise::operator()(const State &, const Time &, const Speed &dvel_noise) const
 {
     Covariance q{};
     q.at<1, 1>(dvel_noise * dvel_noise);
