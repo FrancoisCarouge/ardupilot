@@ -16,7 +16,7 @@ mp_units::quantity<mp_units::one, float> exponential(mp_units::quantity<mp_units
 
 }
 
-ExtendedKalmanFilter::OutputModel ExtendedKalmanFilter::updraft_jacobian::operator()(const State &x, const Length &px, const Length &py) const
+soaring_ekf::OutputModel soaring_ekf::updraft_jacobian::operator()(const State &x, const Length &px, const Length &py) const
 {
     const auto dx = x.at<2>() - px;
     const auto dy = x.at<3>() - py;
@@ -30,7 +30,7 @@ ExtendedKalmanFilter::OutputModel ExtendedKalmanFilter::updraft_jacobian::operat
     return h;
 }
 
-ExtendedKalmanFilter::State ExtendedKalmanFilter::drift::operator()(const State &x, const Length &drift_x, const Length &drift_y) const
+soaring_ekf::State soaring_ekf::drift::operator()(const State &x, const Length &drift_x, const Length &drift_y) const
 {
     State y{x};
     y.at<2>(x.at<2>() + drift_x);
@@ -38,7 +38,7 @@ ExtendedKalmanFilter::State ExtendedKalmanFilter::drift::operator()(const State 
     return y;
 }
 
-ExtendedKalmanFilter::Output ExtendedKalmanFilter::updraft::operator()(const State &x, const Length &px, const Length &py) const
+soaring_ekf::Output soaring_ekf::updraft::operator()(const State &x, const Length &px, const Length &py) const
 {
     const auto dx = x.at<2>() - px;
     const auto dy = x.at<3>() - py;

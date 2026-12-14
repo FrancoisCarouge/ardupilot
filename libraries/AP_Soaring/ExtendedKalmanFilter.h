@@ -12,47 +12,64 @@ Extended Kalman Filter class by Sam Tabor, 2013.
 
 #include <AP_Math/typed_linear_algebra.h>
 
-class ExtendedKalmanFilter {
-public:
-    using Length = typed_linear_algebra::Length;
-    using Speed = typed_linear_algebra::Speed;
+namespace soaring_ekf {
+using Length = typed_linear_algebra::Length;
+using Speed = typed_linear_algebra::Speed;
 
-    // The thermal: its strength, the updraft at its centre; its radius; its
-    // position north and east.
-    using State = typed_linear_algebra::Vector<Speed, Length, Length, Length>;
-    using Covariance = typed_linear_algebra::Matrix<State, State>;
-    // The variometer's output: the vertical air velocity at the aircraft.
-    using Output = typed_linear_algebra::Vector<Speed>;
-    using OutputVariance = typed_linear_algebra::Matrix<Output, Output>;
-    // The variometer's variance, the single element of the output variance:
-    // the filter of one output stores it as a quantity.
-    using Variance = typed_linear_algebra::Element<OutputVariance, 0, 0>;
-    using OutputModel = fcarouge::kalman_filter::internal::evaluate<
-        fcarouge::kalman_filter::internal::quotient<Output, State>>;
+// The thermal: its strength, the updraft at its centre; its radius; its
+// position north and east.
+using State = typed_linear_algebra::Vector<Speed, Length, Length, Length>;
+using Covariance = typed_linear_algebra::Matrix<State, State>;
+// The variometer's output: the vertical air velocity at the aircraft.
+using Output = typed_linear_algebra::Vector<Speed>;
+using OutputVariance = typed_linear_algebra::Matrix<Output, Output>;
+// The variometer's variance, the single element of the output variance:
+// the filter of one output stores it as a quantity.
+using Variance = typed_linear_algebra::Element<OutputVariance, 0, 0>;
+using OutputModel = fcarouge::kalman_filter::internal::evaluate<
+    fcarouge::kalman_filter::internal::quotient<Output, State>>;
 
-    // The updraft model: its Jacobian by the thermal, H = ∂h/∂X, at the
-    // aircraft's position.
-    struct updraft_jacobian {
-        OutputModel operator()(const State &x, const Length &px, const Length &py) const;
-    };
+// The updraft model: its Jacobian by the thermal, H = ∂h/∂X, at the
+// aircraft's position.
+struct updraft_jacobian {
+    OutputModel operator()(const State &x, const Length &px, const Length &py) const;
+};
 
-    // The thermal drifts with the wind.
-    struct drift {
-        State operator()(const State &x, const Length &drift_x, const Length &drift_y) const;
-    };
+// The thermal drifts with the wind.
+struct drift {
+    State operator()(const State &x, const Length &drift_x, const Length &drift_y) const;
+};
 
-    // The updraft at the aircraft's position, h(X).
-    struct updraft {
-        Output operator()(const State &x, const Length &px, const Length &py) const;
-    };
+// The updraft at the aircraft's position, h(X).
+struct updraft {
+    Output operator()(const State &x, const Length &px, const Length &py) const;
+};
 
-    using Filter = decltype(fcarouge::kalman{
+inline auto make_filter()
+{
+    return fcarouge::kalman{
         fcarouge::state{State{}}, fcarouge::output<Output>,
         fcarouge::estimate_uncertainty{Covariance{}}, fcarouge::process_uncertainty{Covariance{}},
         fcarouge::output_uncertainty{OutputVariance{}}, fcarouge::output_model{updraft_jacobian{}},
         fcarouge::transition{drift{}}, fcarouge::observation{updraft{}},
         fcarouge::update_types<Length, Length>, fcarouge::prediction_types<Length, Length>,
-        fcarouge::simple_form, fcarouge::symmetrize});
+        fcarouge::simple_form, fcarouge::symmetrize};
+}
+
+using Filter = decltype(make_filter());
+} // namespace soaring_ekf
+
+class ExtendedKalmanFilter {
+public:
+    using Length = soaring_ekf::Length;
+    using Speed = soaring_ekf::Speed;
+    using State = soaring_ekf::State;
+    using Covariance = soaring_ekf::Covariance;
+    using Output = soaring_ekf::Output;
+    using OutputVariance = soaring_ekf::OutputVariance;
+    using Variance = soaring_ekf::Variance;
+    using OutputModel = soaring_ekf::OutputModel;
+    using Filter = soaring_ekf::Filter;
 
     // Restarts the filter at a thermal x of covariance p, with the process
     // noise q, and the variance r of the variometer.
@@ -68,11 +85,5 @@ public:
     Length position_y() const { return _filter.x().at<3>(); }
 
 private:
-    Filter _filter{
-        fcarouge::state{State{}}, fcarouge::output<Output>,
-        fcarouge::estimate_uncertainty{Covariance{}}, fcarouge::process_uncertainty{Covariance{}},
-        fcarouge::output_uncertainty{OutputVariance{}}, fcarouge::output_model{updraft_jacobian{}},
-        fcarouge::transition{drift{}}, fcarouge::observation{updraft{}},
-        fcarouge::update_types<Length, Length>, fcarouge::prediction_types<Length, Length>,
-        fcarouge::simple_form, fcarouge::symmetrize};
+    Filter _filter{soaring_ekf::make_filter()};
 };
