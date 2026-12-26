@@ -64,24 +64,17 @@ typename Fit::Jacobian typed_jacobian(const float (&values)[Fit::count])
     return result;
 }
 
-// The normal equations JᵀJ and JᵀF over the samples, accumulated element by
-// element, without temporaries: the embedded stack frame limit.
+// The normal equations JᵀJ and JᵀF over the samples, accumulated in a frame of
+// their own: the embedded stack frame limit.
 template <typename Fit, typename JacobianOf, typename ResidualOf>
 NOINLINE void accumulate_normal_equations(Normal<Fit> &JTJ, Gradient<Fit> &JTFI, uint16_t sample_count,
                                           const JacobianOf &jacobian_of, const ResidualOf &residual_of)
 {
-    constexpr size_t N{Fit::count};
     for (uint16_t k = 0; k < sample_count; k++) {
         const typename Fit::Jacobian jacob{jacobian_of(k)};
         const Field residual{residual_of(k) * milligauss};
-        [&]<size_t... Index>(std::index_sequence<Index...>) {
-            ((JTJ.template at<Index / N, Index % N>(
-                  JTJ.template at<Index / N, Index % N>() +
-                  jacob.template at<Index / N>() * jacob.template at<Index % N>())), ...);
-        }(std::make_index_sequence<N * N>{});
-        [&]<size_t... Index>(std::index_sequence<Index...>) {
-            ((JTFI.template at<Index>(JTFI.template at<Index>() + jacob.template at<Index>() * residual)), ...);
-        }(std::make_index_sequence<N>{});
+        JTJ += jacob * fcarouge::transposed(jacob);
+        JTFI += jacob * residual;
     }
 }
 
