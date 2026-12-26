@@ -84,8 +84,8 @@ typename gauss_newton<Count>::Jacobian residual_jacobian(const Vector3f &sample,
 }
 
 // The normal equations JᵀJ and JᵀF of the first Count parameters,
-// accumulated over the samples element by element, without temporaries:
-// the embedded stack frame limit.
+// accumulated over the samples, in a frame of its own: the embedded stack
+// frame limit.
 template <size_t Count, typename Normal, typename Gradient, typename SampleAt, typename ResidualOf>
 NOINLINE void accumulate_normal_equations(Normal &JTJ, Gradient &JTFI, const AccelCalibrator::param_t &params,
                                           uint16_t sample_count, const SampleAt &sample_at,
@@ -95,14 +95,8 @@ NOINLINE void accumulate_normal_equations(Normal &JTJ, Gradient &JTFI, const Acc
         const Vector3f sample = sample_at(k);
         const auto jacob = residual_jacobian<Count>(sample, params);
         const Acceleration residual{residual_of(sample, params) * metre_per_second_squared};
-        [&]<size_t... Index>(std::index_sequence<Index...>) {
-            ((JTJ.template at<Index / Count, Index % Count>(
-                  JTJ.template at<Index / Count, Index % Count>() +
-                  jacob.template at<Index / Count>() * jacob.template at<Index % Count>())), ...);
-        }(std::make_index_sequence<Count * Count>{});
-        [&]<size_t... Index>(std::index_sequence<Index...>) {
-            ((JTFI.template at<Index>(JTFI.template at<Index>() + jacob.template at<Index>() * residual)), ...);
-        }(std::make_index_sequence<Count>{});
+        JTJ += jacob * fcarouge::transposed(jacob);
+        JTFI += jacob * residual;
     }
 }
 
